@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Family Book print engine</title><link rel="stylesheet" href="fonts.css">
+<style>*{box-sizing:border-box}html,body{margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}svg{display:block}
+.page{position:relative;width:8.75in;height:11.25in;overflow:hidden;break-after:page;background:#fff}.page:last-child{break-after:auto}.full{width:8.75in;height:11.25in;background-size:cover;display:block}
+.mount{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.22in;padding:.8in}.mount img{display:block;object-fit:cover}.mount p{margin:0;font-size:11pt;line-height:1.4;text-align:left}
+.flow{position:absolute;top:.95in;bottom:1in;display:flex;flex-direction:column;overflow:hidden}.right .flow{left:1in;right:.85in}.left .flow{left:.85in;right:1in}
+.flow>*{flex:none}h1{margin:0;overflow-wrap:break-word}.life{font-size:15pt;line-height:1.35;margin:.2in 0 .3in}.body{font-size:13.5pt;line-height:1.46;margin:0 0 .13in;overflow-wrap:break-word}
+.facts{margin:.22in 0 .3in;padding:0;list-style:none;font-size:11pt;line-height:1.36}.facts li{display:grid;grid-template-columns:.95in 1fr 1.35in;gap:.14in;padding:.08in 0;border-top:.6pt solid currentColor}.facts li>*{min-width:0;overflow-wrap:break-word}
+.ask{margin-top:auto;padding:.24in .28in .3in}.ask h2{font-size:18pt;margin:0 0 .06in;line-height:1.18}.ask p{margin:0;font-size:11.5pt;line-height:1.42}.ask i,.rule{display:block;height:.38in;border-bottom:.8pt solid currentColor}
+.big .life{font-size:19pt}.big .body{font-size:19pt;line-height:1.48;margin-bottom:.2in}.big .facts{font-size:12.5pt}
+.notes{font-size:22pt;margin:0 0 .1in;font-weight:600}.fic{position:absolute;bottom:.55in;margin:0;font-size:7.5pt}.right .fic{left:1in}</style></head><body><script type="module" src="page.mjs"></script></body></html>

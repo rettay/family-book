@@ -6,6 +6,7 @@
   <div class="page-header mb-16">
     <h1 class="page-header__title">Family Book Export</h1>
     <p class="page-header__subtitle">Build a giftable draft from selected people, stories, media, and timeline highlights.</p>
+    {% if can_create_books %}<p><a class="btn btn--outline btn--sm" href="/prints">Print a family tree poster</a></p>{% endif %}
   </div>
 
   {% if can_create_books %}

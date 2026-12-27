@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Print your family — {{ brand_display_name }}{% endblock %}
+
+{% block content %}
+<style>
+  .prints { max-width: 1100px; padding-top: 16px; padding-bottom: 32px; }
+  .prints__styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; border: 0; padding: 0; margin: 0 0 16px; }
+  .prints__styles legend { font-weight: 700; margin-bottom: 8px; }
+  .prints__style { background: var(--warm-white); border: 2px solid var(--border); border-radius: var(--radius-md); padding: 10px; }
+  .prints__style:has(input:checked) { border-color: var(--green-deep); }
+  .prints__style:focus-within { outline: 2px solid var(--green-mid); outline-offset: 2px; }
+  .prints__style label { display: block; cursor: pointer; }
+  .prints__style img { width: 100%; height: auto; border-radius: var(--radius-sm); display: block; margin-bottom: 8px; }
+  .prints__style p { margin: 4px 0 8px; }
+  .prints__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; margin-bottom: 16px; }
+  .prints__actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .prints__page { width: 100%; height: auto; display: block; box-shadow: var(--shadow-md); margin: 8px 0 20px; }
+  .prints__small { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .prints__box { border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px; overflow-wrap: anywhere; }
+  .prints__box--bad { background: var(--danger-light); }
+  .prints__box--note { background: var(--amber-pale); }
+</style>
+<div class="container prints" id="prints-page">
+  <div class="page-header mb-16">
+    <h1 class="page-header__title">Print your family</h1>
+    <p class="page-header__subtitle">A 24 × 18 inch poster and an 8.5 × 11 inch cover, with story pages if you choose one.</p>
+  </div>
+
+  {% if unavailable %}
+  <div class="prints__box prints__box--note" role="status">Printing is not set up on this server yet. Missing: {{ unavailable }}.</div>
+  {% endif %}
+  {% if error %}<div class="prints__box prints__box--bad" role="alert">{{ error }}</div>{% endif %}
+
+  <form method="post" action="/prints" id="print-form">
+    <fieldset class="prints__styles">
+      <legend>Style</legend>
+      {% for key, style in styles.items() %}
+      <div class="prints__style">
+        <label>
+          <img src="/static/images/prints/{{ key }}.jpg" alt="" width="480" height="361" loading="lazy">
+          <input type="radio" name="style" value="{{ key }}" {% if options.style == key %}checked{% endif %}>
+          <strong>{{ style.label }}</strong>
+        </label>
+        <p class="text-sm text-muted">{{ style.about }}</p>
+        <label class="text-sm">{{ 'Fruit' if key == 'orchard' else 'Colours' }}
+          <select class="form-input" data-colour-for="{{ key }}">
+            {% for colour in style.colours %}
+            <option value="{{ colour }}" {% if options.style == key and options.colour == colour %}selected{% endif %}>{{ colour | capitalize }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+      {% endfor %}
+    </fieldset>
+    <input type="hidden" name="colour" value="{{ options.colour }}">
+
+    <div class="prints__fields">
+      <label>Who is it for?
+        <select class="form-input" name="subject_id" required>
+          <option value="">Choose a person</option>
+          {% for person in people %}
+          <option value="{{ person.id }}" {% if options.subject_id == person.id %}selected{% endif %}>{{ person.display_name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Title
+        <input class="form-input" name="title" maxlength="120" value="{{ options.title }}" placeholder="Made from their name if left blank">
+      </label>
+      <label>Cover subtitle
+        <input class="form-input" name="subtitle" maxlength="200" value="{{ options.subtitle }}">
+      </label>
+      <label>Language on the print
+        <select class="form-input" name="lang">
+          {% for code, label in languages.items() %}
+          <option value="{{ code }}" {% if options.lang == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>If someone was adopted
+        <select class="form-input" name="follow">
+          <option value="birth" {% if options.follow == 'birth' %}selected{% endif %}>Follow birth parents</option>
+          <option value="raised" {% if options.follow == 'raised' %}selected{% endif %}>Follow adoptive parents</option>
+        </select>
+      </label>
+      <label>Story (optional)
+        <select class="form-input" name="story_id">
+          <option value="">No story</option>
+          {% for story in stories %}
+          <option value="{{ story.id }}" {% if options.story_id == story.id %}selected{% endif %}>{{ story.title }} · {{ names[story.person_id] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Photo beside the story (optional)
+        <select class="form-input" name="photo_id">
+          <option value="">Use artwork instead</option>
+          {% for photo in photos %}
+          <option value="{{ photo.id }}" {% if options.photo_id == photo.id %}selected{% endif %}>{{ photo.title or photo.caption or photo.original_filename or 'Untitled photo' }}{% if names.get(photo.person_id) %} · {{ names[photo.person_id] }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <p><label><input type="checkbox" name="living_names" value="true" {% if options.living_names %}checked{% endif %}> Print the names of living people</label><br>
+      <span class="text-sm text-muted">Their birth dates and places are never printed. A title or story you add is printed as written.</span></p>
+    <p><label><input type="checkbox" name="birth_surnames" value="true" {% if options.birth_surnames %}checked{% endif %}> Use ancestors’ birth surnames where known</label></p>
+    <div class="prints__actions">
+      <button class="btn btn--primary" type="submit" name="action" value="preview" {% if unavailable %}disabled{% endif %}>Preview</button>
+      {% if previews %}<button class="btn btn--outline" type="submit" name="action" value="download">Download print files</button>{% endif %}
+      <span class="text-sm text-muted" id="print-status" role="status"></span>
+    </div>
+  </form>
+
+  {% if previews %}
+  <section style="margin-top: 24px;" id="print-preview">
+    <h2 class="settings-section__title">Preview</h2>
+    {% if faults %}
+    <div class="prints__box prints__box--bad" role="alert"><strong>Do not send this to a printer yet.</strong> Try another style or fix these first:
+      <ul>{% for fault in faults %}<li>{{ fault }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if notes %}
+    <div class="prints__box prints__box--note"><strong>Check before printing.</strong> Only you see this list. It can mention adoptions and other private links.
+      <ul>{% for note in notes %}<li>{{ note }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% for image in previews.get('poster', []) %}<img class="prints__page" src="data:image/png;base64,{{ image }}" alt="Poster preview">{% endfor %}
+    <div class="prints__small">
+      {% for kind in ('cover', 'story') %}{% for image in previews.get(kind, []) %}
+      <img class="prints__page" src="data:image/png;base64,{{ image }}" alt="{{ kind | capitalize }} preview, page {{ loop.index }}">
+      {% endfor %}{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+<script>
+(function () {
+  var form = document.getElementById('print-form'), status = document.getElementById('print-status');
+  form.addEventListener('change', function (event) {
+    var own = event.target.dataset.colourFor;
+    if (own) form.querySelector('input[name="style"][value="' + own + '"]').checked = true;
+  });
+  form.addEventListener('submit', function (event) {
+    var style = form.querySelector('input[name="style"]:checked').value;
+    form.elements.colour.value = form.querySelector('[data-colour-for="' + style + '"]').value;
+    status.textContent = event.submitter && event.submitter.value === 'download'
+      ? 'Making the print files. The download starts by itself.' : 'Drawing the preview. This takes a few seconds.';
+  });
+})();
+</script>
+{% endblock %}

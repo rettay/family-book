@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict'; import { test } from 'node:test'; import { buildTree, years, words } from './tree.mjs'; import { families as f } from './families.mjs';
+const ids = t => Object.fromEntries(t.list.map(s => [s.n, s.id || s.state]));
+const mini = (parents, extra = {}) => buildTree({ root: 'a', people: { a: { given: 'A', ...extra.a }, x: { given: 'X', gender: 'm' }, y: { given: 'Y', gender: 'm' }, z: { given: 'Z', gender: 'f' } }, parents: parents.map(([parent, kind = 'biological', evidence = 'record']) => ({ child: 'a', parent, kind, evidence })), ...extra.F }, 6);
+test('two mothers are both shown, and flagged for confirmation', () => { const t = buildTree(f.adoption, 6); assert.deepEqual([t.slots[2].id, t.slots[3].id].sort(), ['m1', 'm2']); assert.equal(t.report.confirm.length, 1); });
+test('two equally supported fathers: neither is connected', () => { const t = mini([['x'], ['y'], ['z']]); assert.equal(t.slots[2].state, 'gap'); assert.equal(t.slots[3].id, 'z'); assert.equal(t.report.conflicts.length, 1); });
+test('a recorded father beats a remembered one', () => { const t = mini([['x', 'biological', 'memory'], ['y'], ['z']]); assert.equal(t.slots[2].id, 'y'); });
+test('step-parents never take a place, and are reported', () => { const t = mini([['z'], ['x', 'step']]); assert.equal(t.slots[2].state, 'gap'); assert.match(t.report.leftOut[0], /step/); });
+test('birth tree ignores an adoptive parent when a birth parent is known; raised tree prefers them', () => { const l = [['x', 'adoptive'], ['y'], ['z']]; assert.equal(mini(l).slots[2].id, 'y'); assert.equal(mini(l, { F: { follow: 'raised' } }).slots[2].id, 'x'); });
+test('closed parents are not shown as missing', () => { const t = mini([['z']], { a: { closedParents: true } }); assert.equal(t.slots[2], undefined); });
+test('loops end and are reported', () => { const t = buildTree(f.messy, 6); assert.equal(t.report.loops.length, 1); });
+test('living names can be withheld', () => { const t = buildTree(f.messy, 6); assert.ok(t.list.filter(s => s.person?.living).every(s => s.person.withheld && !s.person.given)); });
+test('cousin marriage counts each person once', () => { const t = buildTree(f.cousins, 6); assert.equal(t.people, new Set(t.list.filter(s => s.id).map(s => s.id)).size); assert.ok(t.twice); });
+test('generations past the page are counted', () => { assert.equal(buildTree(f.full, 6).earlier, 64); assert.equal(buildTree(f.full, 7).earlier, 0); });
+test('memory on either the person or the link counts as memory', () => { assert.equal(mini([['x', 'biological', 'memory']]).slots[2].state, 'memory'); });
+test('a person alone is refused with a clear message', () => assert.throws(() => mini([]), /at least one parent/));
+test('an unmarked person with no death date is presumed living: no year, and no name when names are withheld', () => {
+  const F = { root: 'a', people: { a: { given: 'A' }, x: { given: 'X', gender: 'm', born: '1945' }, z: { given: 'Z', gender: 'f', born: '1850' } }, parents: ['x', 'z'].map(parent => ({ child: 'a', parent, kind: 'biological', evidence: 'record' })) };
+  const t = buildTree(F, 6); assert.equal(years(t.slots[2].person, words({})), ''); assert.match(years(t.slots[3].person, words({})), /1850/); assert.ok(t.report.presumed.includes('x'));
+  const h = buildTree({ ...F, livingNames: false }, 6); assert.ok(h.slots[2].person.withheld); assert.equal(h.slots[3].person.given, 'Z');
+  F.people.x.living = false; assert.match(years(buildTree(F, 6).slots[2].person, words({})), /1945/);
+});

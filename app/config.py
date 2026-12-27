@@ -88,6 +88,12 @@ class Settings(BaseSettings):
     DPLA_API_KEY: str = ""
     FAMILYSEARCH_APP_KEY: str = ""
 
+    # Print styles: a Chromium and Node 22+ on this server
+    PRINT_CHROME: str = ""
+    PRINT_NODE: str = "node"
+    PRINT_CHROME_FLAGS: str = ""
+    PRINT_USER: str = ""  # account that runs the browser when the app itself runs as root
+
     # Logging
     LOG_LEVEL: str = "INFO"
     PORT: int = 8000

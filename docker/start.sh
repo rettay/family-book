@@ -16,6 +16,8 @@ fi
 
 if [ -d "${DATA_ROOT}" ]; then
   chown -R appuser:appuser "${DATA_ROOT}"
+  # Keep other accounts, such as the one that runs the print browser, out of the family's data.
+  chmod o-rwx "${DATA_ROOT}"
 fi
 
 # Ensure uv cache is writable regardless of which user runs the container

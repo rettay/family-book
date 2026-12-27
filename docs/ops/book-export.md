@@ -27,4 +27,4 @@ The S51 family-book export turns selected people, stories, media, and timeline h
 - PDF output is intentionally simple and text-first.
 - The PDF renderer is deterministic and does not depend on an external browser or layout engine.
 - Download authorization is limited to the project creator so saved project selections cannot become a cross-staff data leak.
-- If richer print layout is needed later, build it as a separate stage on top of the same project content model rather than changing the S51 export contract.
+- If richer print layout is needed later, build it as a separate stage on top of the same project content model rather than changing the S51 export contract. The tree posters, covers and story pages at `/prints` are that separate stage: see `print-styles.md`.

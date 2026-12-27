@@ -57,6 +57,8 @@ When production contract enforcement is active, the container startup will fail 
 | `MATRIX_BOT_PASSWORD` | optional | Matrix credential. |
 | `MATRIX_FAMILY_ROOM` | optional | Matrix room binding. |
 
+The image also sets `PRINT_CHROME`, `PRINT_CHROME_FLAGS` and `PRINT_USER` for the Print page. Do not override them: see `print-styles.md`.
+
 ## Variables That Must Be Off In Production
 
 | Variable | Required state | Why |
