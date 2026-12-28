@@ -214,7 +214,7 @@ async def list_saved_records(
         select(Person).where(Person.id == person_id, Person.lifecycle_state == "active")
     )
     person = result.scalar_one_or_none()
-    if not person:
+    if not person or not (await get_person_access(db, current_user, person)).can_view_profile:
         raise HTTPException(status_code=404, detail="Person not found")
 
     records_result = await db.execute(

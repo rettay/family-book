@@ -160,6 +160,21 @@ async def test_saved_records_round_trip(admin_client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_saved_records_follow_profile_visibility(admin_client, member_client, seeded_db):
+    """Members see records only for people whose profile they may open."""
+    from app.models.person import Person
+
+    person = await seeded_db.get(Person, "grndpa-00-0000-0000-000000000004")
+    url = f"/api/research/saved-records/{person.id}"
+
+    assert (await member_client.get(url)).status_code == 200
+    person.visibility = "hidden"
+    await seeded_db.commit()
+    assert (await member_client.get(url)).status_code == 404
+    assert (await admin_client.get(url)).status_code == 200
+
+
+@pytest.mark.asyncio
 async def test_research_results_partial_returns_html(admin_client: AsyncClient):
     """GET /partials/research-results returns HTML partial."""
     resp = await admin_client.get(
