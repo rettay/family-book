@@ -114,6 +114,7 @@ def create_app() -> FastAPI:
     from app.routes.onboarding import router as onboarding_router
     from app.routes.prompts import router as prompts_router
     from app.routes.book_export import router as book_export_router
+    from app.routes.sicily import router as sicily_router
     application.include_router(imports_router)
     application.include_router(external_records_router)
     application.include_router(exports_router)
@@ -121,6 +122,7 @@ def create_app() -> FastAPI:
     application.include_router(onboarding_router)
     application.include_router(prompts_router)
     application.include_router(book_export_router)
+    application.include_router(sicily_router)
 
     # Phase 3 routes (infrastructure)
     from app.backup.routes import router as backup_router

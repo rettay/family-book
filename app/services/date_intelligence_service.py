@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
+
+from app.models.person import Person
+
+LIVING_YEARS = 110
 
 
 def _parse_date_parts(date_str: str | None) -> date | None:
@@ -91,3 +96,17 @@ def enrich_person_ages(person_dict: dict) -> dict:
         person_dict["current_age"] = compute_current_age(birth_date, birth_precision)
 
     return person_dict
+
+
+def year_in(value: str | None) -> int | None:
+    """The first four-digit year in a date or free text."""
+    match = re.search(r"(?<!\d)\d{4}(?!\d)", value or "")
+    return int(match.group()) if match else None
+
+
+def presumed_living(person: Person, today: date | None = None) -> bool:
+    """Whether to treat someone as living. People start out marked living, so allow for age."""
+    if not person.is_living or person.death_date or person.death_date_raw:
+        return False
+    born = year_in(person.birth_date) or year_in(person.birth_date_raw)
+    return born is None or (today or date.today()).year - born < LIVING_YEARS

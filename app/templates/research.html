@@ -42,6 +42,26 @@
   }
   .research-page__beta strong { display: block; margin-bottom: 0.25rem; }
   .research-page__beta p { margin: 0; font-size: 0.9rem; }
+  .genealogy { margin: 1rem 0; padding: 1rem; border: 1px solid #dcd3c6; border-radius: 10px; overflow-wrap: anywhere; }
+  .genealogy summary { cursor: pointer; font-weight: 600; }
+  .genealogy p { margin: .65rem 0; }
+  .genealogy input { max-width: 100%; }
+  .genealogy details { padding: .65rem 0; border-top: 1px solid #dcd3c6; }
+  .sicily:empty { display: none; }
+  .sicily h2 { margin: 0; font-size: 1.1rem; }
+  .sicily h3 { margin: 1.25rem 0 .35rem; font-size: 1rem; }
+  .sicily__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .65rem; align-items: end; margin: .65rem 0; }
+  .sicily__row label, .sicily__wide { display: grid; gap: .25rem; font-size: .86rem; font-weight: 600; }
+  .sicily__list { margin: 0; padding: 0; list-style: none; }
+  .sicily__list > li { padding: .55rem .65rem; border-top: 1px solid #dcd3c6; }
+  .sicily__now { background: #fff7dc; font-weight: 600; }
+  .sicily__steps { margin: 0; padding-left: 1.3rem; }
+  .sicily__steps li { margin: .55rem 0; }
+  .sicily__verdict { margin: .35rem 0; padding: .5rem .65rem; border-left: 4px solid #8a5b00; background: #fff7dc; }
+  .sicily__verdict--agrees { border-color: #2e7d32; background: #e8f5e9; }
+  .sicily__verdict--conflict { border-color: #991b1b; background: #fee2e2; }
+  .sicily__small { font-size: .82rem; color: #6b6054; }
+  #genealogy-report:not(:empty) { margin-top: 1rem; max-height: 24rem; overflow: auto; }
 </style>
 {% endblock %}
 
@@ -94,6 +114,12 @@
     {{ t('research.searching') }}
   </div>
   <div id="research-results"></div>
+
+  <section id="sicily" class="genealogy sicily"
+           hx-get="/partials/sicily{% if person_context %}?person_id={{ person_context.id }}{% endif %}"
+           hx-trigger="load"></section>
+
+  {% if genealogy_admin %}{% include 'partials/genealogy.html' %}{% endif %}
 
   <div class="research-page__sources">
     <h2 class="research-page__section-title">{{ t('research.available_sources') }}</h2>

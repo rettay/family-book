@@ -12,7 +12,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.access_control import can_manage_person
+from app.access_control import can_manage_person, get_person_access
+from app.roles import is_admin_actor
 from app.auth import require_auth
 from app.database import get_db
 from app.i18n import translate
@@ -62,12 +63,13 @@ async def research_index(
 
     if person_id:
         result = await db.execute(
-            select(Person).where(
-                Person.id == person_id, Person.lifecycle_state == "active"
-            )
+            select(Person).where(Person.id == person_id, Person.lifecycle_state == "active")
         )
         person = result.scalar_one_or_none()
-        if person and person.is_root:
+        if person and (
+            person.is_root
+            or not (await get_person_access(db, current_user, person)).can_view_profile
+        ):
             person = None  # Root person redaction — never expose name
         person_context = person
         if person_context:
@@ -84,6 +86,7 @@ async def research_index(
             request,
             current_user,
             sources=sources,
+            genealogy_admin=is_admin_actor(current_user),
             person_context=person_context,
             prefill_query=prefill_query,
             active_page="research",
@@ -116,12 +119,14 @@ async def research_results_partial(
 
     if person_id:
         result = await db.execute(
-            select(Person).where(
-                Person.id == person_id, Person.lifecycle_state == "active"
-            )
+            select(Person).where(Person.id == person_id, Person.lifecycle_state == "active")
         )
         person = result.scalar_one_or_none()
-        if person and not person.is_root:
+        if (
+            person
+            and not person.is_root
+            and (await get_person_access(db, current_user, person)).can_view_profile
+        ):
             params.first_name = person.first_name or ""
             params.last_name = person.last_name or ""
             params.birth_date = person.birth_date or ""
@@ -165,9 +170,7 @@ async def save_record(
 ):
     """Save an external record to a person."""
     result = await db.execute(
-        select(Person).where(
-            Person.id == body.person_id, Person.lifecycle_state == "active"
-        )
+        select(Person).where(Person.id == body.person_id, Person.lifecycle_state == "active")
     )
     person = result.scalar_one_or_none()
     if not person:
@@ -208,9 +211,7 @@ async def list_saved_records(
 ):
     """List saved records for a person."""
     result = await db.execute(
-        select(Person).where(
-            Person.id == person_id, Person.lifecycle_state == "active"
-        )
+        select(Person).where(Person.id == person_id, Person.lifecycle_state == "active")
     )
     person = result.scalar_one_or_none()
     if not person:
@@ -247,17 +248,13 @@ async def delete_saved_record(
     db: AsyncSession = Depends(get_db),
 ):
     """Delete a saved record."""
-    result = await db.execute(
-        select(SavedRecord).where(SavedRecord.id == record_id)
-    )
+    result = await db.execute(select(SavedRecord).where(SavedRecord.id == record_id))
     record = result.scalar_one_or_none()
     if not record:
         raise HTTPException(status_code=404, detail="Saved record not found")
 
     # Check access to the person this record belongs to
-    person_result = await db.execute(
-        select(Person).where(Person.id == record.person_id)
-    )
+    person_result = await db.execute(select(Person).where(Person.id == record.person_id))
     person = person_result.scalar_one_or_none()
     if person and not can_manage_person(current_user, person):
         raise HTTPException(status_code=403, detail="Access denied")
