@@ -1,0 +1,17 @@
+<details class="genealogy" {% if person_context %}open{% endif %}>
+  <summary>{{ t('research.ancestor_title') }}</summary>
+  {% if person_context and person_context.visibility != 'hidden' %}
+    <p>{{ t('research.ancestor_export') }}</p>
+    <a class="btn btn--outline btn--sm" href="/api/admin/exports/genealogy/{{ person_context.id }}">
+      {{ t('research.ancestor_download') }} · {{ person_context.display_name }}
+    </a>
+  {% else %}
+    <p>{{ t('research.ancestor_start') }}</p>
+  {% endif %}
+  <p>{{ t('research.ancestor_review') }}</p>
+  <label for="genealogy-file">{{ t('research.ancestor_file') }}</label>
+  <input id="genealogy-file" type="file" accept=".json,application/json"
+         data-error="{{ t('research.ancestor_error') }}">
+  <div id="genealogy-report" aria-live="polite"></div>
+</details>
+<script type="module" src="/static/js/genealogy.js"></script>

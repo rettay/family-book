@@ -49,7 +49,7 @@ def test_s48_privacy_role_migration_upgrades_existing_persons_table(monkeypatch,
     assert "sensitive_visibility" in columns
     assert rows["admin-person"] == ("admin", "close_family", "staff")
     assert rows["member-person"] == ("member", "close_family", "staff")
-    assert revision == "b6c1d2e3f4a5"
+    assert revision == "d2e4f6a8b0c1"
 
 
 def test_s50_onboarding_and_media_inbox_migration(monkeypatch, tmp_path):
@@ -76,7 +76,7 @@ def test_s50_onboarding_and_media_inbox_migration(monkeypatch, tmp_path):
 
     assert "onboarding_progress" in tables
     assert "media_inbox_items" in tables
-    assert revision == "b6c1d2e3f4a5"
+    assert revision == "d2e4f6a8b0c1"
 
 
 def test_s51_prompt_album_book_migration(monkeypatch, tmp_path):
@@ -108,4 +108,49 @@ def test_s51_prompt_album_book_migration(monkeypatch, tmp_path):
     assert "albums" in tables
     assert "album_media" in tables
     assert "book_projects" in tables
-    assert revision == "b6c1d2e3f4a5"
+    assert revision == "d2e4f6a8b0c1"
+
+
+def test_s52_launch_interest_and_event_migration(monkeypatch, tmp_path):
+    db_path = tmp_path / "pre_s52.db"
+    conn = sqlite3.connect(db_path)
+    conn.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+    conn.execute("INSERT INTO alembic_version (version_num) VALUES ('b6c1d2e3f4a5')")
+    conn.commit()
+    conn.close()
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
+    config = Config(str(ROOT_DIR / "alembic.ini"))
+    command.upgrade(config, "head")
+
+    conn = sqlite3.connect(db_path)
+    tables = {
+        row[0]
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+    }
+    revision = conn.execute("SELECT version_num FROM alembic_version").fetchone()[0]
+    conn.close()
+
+    assert "launch_interests" in tables
+    assert "launch_events" in tables
+    assert revision == "d2e4f6a8b0c1"
+
+
+def test_research_log_migration_up_and_down(monkeypatch, tmp_path):
+    db_path = tmp_path / "pre_research_log.db"
+    conn = sqlite3.connect(db_path)
+    conn.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+    conn.execute("INSERT INTO alembic_version (version_num) VALUES ('c7d8e9f0a1b2')")
+    conn.commit()
+    conn.close()
+
+    def tables():
+        with sqlite3.connect(db_path) as conn:
+            return {row[0] for row in conn.execute("SELECT name FROM sqlite_master")}
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_path}")
+    config = Config(str(ROOT_DIR / "alembic.ini"))
+    command.upgrade(config, "d2e4f6a8b0c1")
+    assert "research_log_entries" in tables()
+    command.downgrade(config, "c7d8e9f0a1b2")
+    assert "research_log_entries" not in tables()

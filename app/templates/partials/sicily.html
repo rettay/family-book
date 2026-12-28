@@ -1,0 +1,120 @@
+<h2>{{ t('title') }}</h2>
+<p>{{ t('intro') }}</p>
+<form hx-get="/partials/sicily" hx-target="#sicily" class="sicily__row">
+  {% if person %}<input type="hidden" name="person_id" value="{{ person.id }}">{% endif %}
+  <label>{{ t('town') }}
+    <input class="form-input" name="place" list="sicily-towns" value="{{ place }}" maxlength="200" required autocomplete="off">
+  </label>
+  <label>{{ t('year') }}
+    <input class="form-input" name="year" type="number" min="{{ years[0] }}" max="{{ years[1] }}" value="{{ year or '' }}">
+  </label>
+  <label>{{ t('event') }}
+    <select class="form-input" name="event">
+      {% for e in events %}<option value="{{ e }}" {% if e == event %}selected{% endif %}>{{ t('type_' ~ e) }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="btn btn--primary">{{ t('look_up') }}</button>
+</form>
+<datalist id="sicily-towns">{% for name in names %}<option value="{{ name }}">{% endfor %}</datalist>
+
+{% if place and not towns %}<p role="status">{{ t('unknown_town') }}</p>{% endif %}
+{% if towns | length > 1 %}<p>{{ t('several_towns') }}</p>{% endif %}
+{% for town in towns %}
+<div class="sicily__town">
+  <h3>{{ t('history_title', town=town.name) }}</h3>
+  {% if town.also_province %}<p>{{ t('also_province', town=town.name) }}</p>{% endif %}
+  <ul class="sicily__list">
+    {% for row in town.history %}
+    <li {% if row.now %}class="sicily__now"{% endif %}>
+      {% if row['from'] and row.until %}{{ t('period_between', start=row['from'], end=row.until) }}
+      {%- elif row.until %}{{ t('period_until', end=row.until) }}
+      {%- elif row['from'] %}{{ t('period_since', start=row['from']) }}
+      {%- else %}{{ t('period_always') }}{% endif %}:
+      {% for x in row.towns %}{{ t('town_in', town=x.town, province=x.province) }}{% if not loop.last %}; {% endif %}{% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if year and year < 1861 %}<p class="sicily__small">{{ t('before_1861') }}</p>{% endif %}
+  {% if town.steps %}
+  <h3>{{ t('where_title', year=year) }}</h3>
+  <ol class="sicily__steps">
+    {% for step in town.steps %}
+    <li>{{ t('step_' ~ step.key, **step['values']) }}
+      {% for link in step.links %}<br><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>{% endfor %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}<p>{{ t('add_year') }}</p>{% endif %}
+</div>
+{% endfor %}
+
+{% if person %}
+<h3 id="sicily-log">{{ t('log_title', name=person.display_name) }}</h3>
+{% if message %}<p role="status" class="sicily__verdict {% if message == 'saved' %}sicily__verdict--agrees{% endif %}">{{ t(message) }}</p>{% endif %}
+{% if log %}
+<ul class="sicily__list">
+  {% for item in log %}
+  {% set e = item.entry %}
+  <li>
+    <strong>{{ t('outcome_' ~ e.outcome) }}</strong> · {{ e.archive }} · {{ e.place }} · {{ t('type_' ~ e.record_type) }} ·
+    {{ e.year_from }}{% if e.year_to != e.year_from %}–{{ e.year_to }}{% endif %}
+    {% if e.url %}· <a href="{{ e.url }}" target="_blank" rel="noopener noreferrer">{{ t('open_record') }}</a>{% endif %}
+    {% if item.check %}
+    <div class="sicily__verdict sicily__verdict--{{ item.check.verdict }}">
+      <strong>{{ t('verdict_' ~ item.check.verdict) }}</strong><br>
+      {% if e.father_read %}{{ t('father') }}: {{ e.father_read }} ({{ t('fit_' ~ item.check.father) }}){% endif %}
+      {% if e.father_read and e.mother_read %}<br>{% endif %}
+      {% if e.mother_read %}{{ t('mother') }}: {{ e.mother_read }} ({{ t('fit_' ~ item.check.mother) }}){% endif %}
+      {% if e.seen_as %}<br>{{ t('seen_as') }}: {{ t('seen_' ~ e.seen_as) }}{% endif %}
+    </div>
+    {% endif %}
+    {% if e.notes %}<p>{{ e.notes }}</p>{% endif %}
+    <p class="sicily__small">{{ e.created_at.date() }}{% if item.by %} · {{ item.by }}{% endif %}
+      {% if can_log %}<button type="button" class="btn btn--ghost btn--xs"
+        hx-delete="/partials/sicily/log/{{ e.id }}?{{ {'place': place, 'year': year or '', 'event': event} | urlencode }}"
+        hx-target="#sicily" hx-confirm="{{ t('delete_confirm') }}">{{ t('delete') }}</button>{% endif %}
+    </p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p>{{ t('log_empty') }}</p>{% endif %}
+
+{% if can_log %}
+<details {% if form %}open{% endif %}>
+  <summary>{{ t('log_add') }}</summary>
+  <form hx-post="/partials/sicily/log" hx-target="#sicily">
+    <input type="hidden" name="person_id" value="{{ person.id }}">
+    <input type="hidden" name="guide_place" value="{{ place }}">
+    <input type="hidden" name="guide_year" value="{{ year or '' }}">
+    <input type="hidden" name="guide_event" value="{{ event }}">
+    <div class="sicily__row">
+      <label>{{ t('archive') }}
+        <input class="form-input" name="archive" maxlength="200" required list="sicily-archives" value="{{ form.archive or '' }}"></label>
+      <label>{{ t('town') }}
+        <input class="form-input" name="place" maxlength="200" required list="sicily-towns" value="{{ form.place or '' }}"></label>
+      <label>{{ t('record') }}
+        <select class="form-input" name="record_type">{% for r in record_types %}<option value="{{ r }}" {% if r == (form.record_type or event) %}selected{% endif %}>{{ t('type_' ~ r) }}</option>{% endfor %}</select></label>
+      <label>{{ t('year_from') }}
+        <input class="form-input" name="year_from" type="number" min="{{ years[0] }}" max="{{ years[1] }}" required value="{{ form.year_from or year or '' }}"></label>
+      <label>{{ t('year_to') }}
+        <input class="form-input" name="year_to" type="number" min="{{ years[0] }}" max="{{ years[1] }}" value="{{ form.year_to or '' }}"></label>
+      <label>{{ t('outcome') }}
+        <select class="form-input" name="outcome" required><option value=""></option>{% for o in outcomes %}<option value="{{ o }}" {% if o == form.outcome %}selected{% endif %}>{{ t('outcome_' ~ o) }}</option>{% endfor %}</select></label>
+    </div>
+    <datalist id="sicily-archives"><option value="Antenati"><option value="FamilySearch"></datalist>
+    <p class="sicily__small">{{ t('found_hint') }}</p>
+    <div class="sicily__row">
+      <label>{{ t('father') }}<input class="form-input" name="father_read" maxlength="200" value="{{ form.father_read or '' }}"></label>
+      <label>{{ t('mother') }}<input class="form-input" name="mother_read" maxlength="200" value="{{ form.mother_read or '' }}"></label>
+      <label>{{ t('seen_as') }}
+        <select class="form-input" name="seen_as"><option value=""></option>{% for s in seen_as %}<option value="{{ s }}" {% if s == form.seen_as %}selected{% endif %}>{{ t('seen_' ~ s) }}</option>{% endfor %}</select></label>
+      <label>{{ t('link') }}<input class="form-input" name="url" type="url" maxlength="2000" value="{{ form.url or '' }}"></label>
+    </div>
+    <label class="sicily__wide">{{ t('notes') }}<textarea class="form-input" name="notes" maxlength="4000" rows="2">{{ form.notes or '' }}</textarea></label>
+    {% if message == 'already_searched' %}<p><label><input type="checkbox" name="again" value="true"> {{ t('again') }}</label></p>{% endif %}
+    <p><button class="btn btn--primary">{{ t('save') }}</button></p>
+  </form>
+</details>
+{% endif %}
+{% endif %}
+<p class="sicily__small">{{ t('credit', date=source.as_of) }} <a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">{{ source.source }}</a>, {{ source.licence }}.</p>

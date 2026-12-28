@@ -17,6 +17,7 @@ from app.models.settings import AppThemeSettings
 from app.models.calendar import ExternalCalendarSource
 from app.models.governance import ApprovalRequest, ApprovalVote
 from app.models.saved_record import SavedRecord
+from app.models.research_log import ResearchLogEntry
 from app.models.imports import (
     WhatsappImportBatch,
     MessengerImportBatch,
@@ -57,6 +58,7 @@ __all__ = [
     "ApprovalRequest",
     "ApprovalVote",
     "SavedRecord",
+    "ResearchLogEntry",
     "WhatsappImportBatch",
     "MessengerImportBatch",
     "GedcomImportBatch",
